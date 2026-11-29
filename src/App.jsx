@@ -22,6 +22,26 @@ function App() {
     setItems((prevItems) => [...prevItems, itemBaru]);
   }
 
+  function toggleItem(id) {
+    setItems((prevItems) =>
+      prevItems.map((item) =>
+        item.id === id ? { ...item, selesai: !item.selesai } : item
+      )
+    );
+  }
+
+  function ubahItem(id, teksBaru) {
+    setItems((prevItems) =>
+      prevItems.map((item) =>
+        item.id === id ? { ...item, teks: teksBaru } : item
+      )
+    );
+  }
+
+  function hapusItem(id) {
+    setItems((prevItems) => prevItems.filter((item) => item.id !== id));
+  }
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -44,7 +64,12 @@ function App() {
           <h2 id="heading-daftar" className="section-title">
             Daftar Kegiatan
           </h2>
-          <TodoList items={items} />
+          <TodoList
+            items={items}
+            onToggle={toggleItem}
+            onUbah={ubahItem}
+            onHapus={hapusItem}
+          />
         </section>
       </main>
 
