@@ -1,13 +1,27 @@
 import TodoItem from './TodoItem';
 
-function TodoList({ items, onToggle, onUbah, onHapus }) {
+const PESAN_KOSONG = {
+  all: {
+    judul: 'Belum ada kegiatan.',
+    deskripsi: 'Tambahkan kegiatan pertamamu lewat formulir di atas.',
+  },
+  active: {
+    judul: 'Tidak ada kegiatan aktif.',
+    deskripsi: 'Semua kegiatan saat ini sudah ditandai selesai atau daftar masih kosong.',
+  },
+  completed: {
+    judul: 'Belum ada kegiatan yang selesai.',
+    deskripsi: 'Centang salah satu kegiatan pada daftar untuk menandainya selesai.',
+  },
+};
+
+function TodoList({ items, filter = 'all', onToggle, onUbah, onHapus }) {
   if (items.length === 0) {
+    const pesan = PESAN_KOSONG[filter] || PESAN_KOSONG.all;
     return (
       <div className="empty-state" role="status">
-        <p className="empty-title">Belum ada kegiatan.</p>
-        <p className="empty-subtitle">
-          Tambahkan kegiatan pertamamu lewat formulir di atas.
-        </p>
+        <p className="empty-title">{pesan.judul}</p>
+        <p className="empty-subtitle">{pesan.deskripsi}</p>
       </div>
     );
   }

@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import FilterBar from './components/FilterBar';
 import TodoForm from './components/TodoForm';
 import TodoList from './components/TodoList';
 import './App.css';
+
+const STORAGE_KEY = 'todos';
 
 function buatIdUnik() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -10,8 +13,39 @@ function buatIdUnik() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function muatItemsDariStorage() {
+  try {
+    const dataTersimpan = localStorage.getItem(STORAGE_KEY);
+    if (!dataTersimpan) return [];
+
+    const hasilParse = JSON.parse(dataTersimpan);
+    if (!Array.isArray(hasilParse)) return [];
+
+    return hasilParse.filter(
+      (item) =>
+        item &&
+        typeof item.id !== 'undefined' &&
+        typeof item.teks === 'string' &&
+        typeof item.selesai === 'boolean'
+    );
+  } catch {
+    return [];
+  }
+}
+
 function App() {
-  const [items, setItems] = useState([]);
+  // Muat state awal dari localStorage sekali saja (lazy initializer)
+  const [items, setItems] = useState(muatItemsDariStorage);
+  const [filter, setFilter] = useState('all');
+
+  // Efek samping: simpan ke localStorage setiap kali state items berubah
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // Abaikan jika penyimpanan browser tidak tersedia atau penuh
+    }
+  }, [items]);
 
   function tambahItem(teks) {
     const itemBaru = {
@@ -42,13 +76,27 @@ function App() {
     setItems((prevItems) => prevItems.filter((item) => item.id !== id));
   }
 
+  // Data turunan dihitung saat render, bukan disimpan di state terpisah
+  const jumlahSelesai = items.filter((item) => item.selesai).length;
+  const ringkasan = {
+    semua: items.length,
+    aktif: items.length - jumlahSelesai,
+    selesai: jumlahSelesai,
+  };
+
+  const itemTersaring = items.filter((item) => {
+    if (filter === 'active') return !item.selesai;
+    if (filter === 'completed') return item.selesai;
+    return true;
+  });
+
   return (
     <div className="app-shell">
       <header className="app-header">
         <p className="eyebrow">WAD03 · Tugas 3</p>
         <h1>Daftar Kegiatan Interaktif</h1>
         <p className="header-subtitle">
-          Kelola daftar tugas harian dengan komponen React dan manajemen state yang jelas.
+          Kelola daftar tugas harian dengan komponen React, manajemen state immutable, dan penyimpanan localStorage.
         </p>
       </header>
 
@@ -61,11 +109,21 @@ function App() {
         </section>
 
         <section className="card" aria-labelledby="heading-daftar">
-          <h2 id="heading-daftar" className="section-title">
-            Daftar Kegiatan
-          </h2>
+          <div className="section-header">
+            <h2 id="heading-daftar" className="section-title">
+              Daftar Kegiatan
+            </h2>
+          </div>
+
+          <FilterBar
+            filter={filter}
+            onChange={setFilter}
+            ringkasan={ringkasan}
+          />
+
           <TodoList
-            items={items}
+            items={itemTersaring}
+            filter={filter}
             onToggle={toggleItem}
             onUbah={ubahItem}
             onHapus={hapusItem}
