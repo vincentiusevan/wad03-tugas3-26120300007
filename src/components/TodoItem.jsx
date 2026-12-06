@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 function TodoItem({ item, onToggle, onUbah, onHapus }) {
   const [sedangUbah, setSedangUbah] = useState(false);
@@ -26,11 +27,11 @@ function TodoItem({ item, onToggle, onUbah, onHapus }) {
     const teksBersih = teksUbah.trim();
 
     if (!teksBersih) {
-      setPesanError('Nama kegiatan tidak boleh kosong.');
+      setPesanError('Judul kegiatan wajib diisi.');
       return;
     }
 
-    onUbah(item.id, teksBersih);
+    onUbah(item.id, { teks: teksBersih });
     setPesanError('');
     setSedangUbah(false);
   }
@@ -96,15 +97,24 @@ function TodoItem({ item, onToggle, onUbah, onHapus }) {
           checked={item.selesai}
           onChange={() => onToggle(item.id)}
         />
-        <label htmlFor={checkboxId} className="todo-label">
-          <span className="todo-text">{item.teks}</span>
-          <span className={`status-badge ${item.selesai ? 'badge-done' : 'badge-active'}`}>
-            {item.selesai ? 'Selesai' : 'Aktif'}
-          </span>
-        </label>
+        <div className="todo-body">
+          <label htmlFor={checkboxId} className="todo-label">
+            <span className="todo-text">{item.teks}</span>
+            <span className={`status-badge ${item.selesai ? 'badge-done' : 'badge-active'}`}>
+              {item.selesai ? 'Selesai' : 'Aktif'}
+            </span>
+          </label>
+        </div>
       </div>
 
       <div className="todo-actions">
+        <Link
+          to={`/todos/${item.id}`}
+          className="btn btn-secondary btn-sm btn-link"
+          aria-label={`Lihat detail kegiatan ${item.teks}`}
+        >
+          Detail
+        </Link>
         <button
           type="button"
           className="btn btn-secondary btn-sm"

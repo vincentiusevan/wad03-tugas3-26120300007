@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import FilterBar from './components/FilterBar';
-import TodoForm from './components/TodoForm';
-import TodoList from './components/TodoList';
+import { NavLink, Route, Routes } from 'react-router-dom';
+import HomePage from './pages/HomePage';
+import NotFoundPage from './pages/NotFoundPage';
+import TodoDetailPage from './pages/TodoDetailPage';
 import './App.css';
 
 const STORAGE_KEY = 'todos';
@@ -13,6 +14,19 @@ function buatIdUnik() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function normalisasiItem(item) {
+  return {
+    id: String(item.id),
+    teks: item.teks.trim(),
+    selesai: Boolean(item.selesai),
+    prioritas: item.prioritas || 'sedang',
+    tenggat: item.tenggat || '',
+    emailKolaborator: item.emailKolaborator || '',
+    catatan: item.catatan || '',
+    sumber: item.sumber || 'lokal',
+  };
+}
+
 function muatItemsDariStorage() {
   try {
     const dataTersimpan = localStorage.getItem(STORAGE_KEY);
@@ -21,13 +35,15 @@ function muatItemsDariStorage() {
     const hasilParse = JSON.parse(dataTersimpan);
     if (!Array.isArray(hasilParse)) return [];
 
-    return hasilParse.filter(
-      (item) =>
-        item &&
-        typeof item.id !== 'undefined' &&
-        typeof item.teks === 'string' &&
-        typeof item.selesai === 'boolean'
-    );
+    return hasilParse
+      .filter(
+        (item) =>
+          item &&
+          typeof item.id !== 'undefined' &&
+          typeof item.teks === 'string' &&
+          typeof item.selesai === 'boolean'
+      )
+      .map(normalisasiItem);
   } catch {
     return [];
   }
@@ -36,7 +52,6 @@ function muatItemsDariStorage() {
 function App() {
   // Muat state awal dari localStorage sekali saja (lazy initializer)
   const [items, setItems] = useState(muatItemsDariStorage);
-  const [filter, setFilter] = useState('all');
 
   // Efek samping: simpan ke localStorage setiap kali state items berubah
   useEffect(() => {
@@ -47,92 +62,102 @@ function App() {
     }
   }, [items]);
 
-  function tambahItem(teks) {
-    const itemBaru = {
+  function tambahItem(input) {
+    const data = typeof input === 'string' ? { teks: input } : input;
+    const itemBaru = normalisasiItem({
       id: buatIdUnik(),
-      teks,
-      selesai: false,
-    };
+      teks: data.teks,
+      selesai: Boolean(data.selesai),
+      prioritas: data.prioritas || 'sedang',
+      tenggat: data.tenggat || '',
+      emailKolaborator: data.emailKolaborator || '',
+      catatan: data.catatan || '',
+      sumber: data.sumber || 'lokal',
+    });
     setItems((prevItems) => [...prevItems, itemBaru]);
   }
 
   function toggleItem(id) {
     setItems((prevItems) =>
       prevItems.map((item) =>
-        item.id === id ? { ...item, selesai: !item.selesai } : item
+        String(item.id) === String(id) ? { ...item, selesai: !item.selesai } : item
       )
     );
   }
 
-  function ubahItem(id, teksBaru) {
+  function ubahItem(id, perubahan) {
+    const patch = typeof perubahan === 'string' ? { teks: perubahan } : perubahan;
     setItems((prevItems) =>
       prevItems.map((item) =>
-        item.id === id ? { ...item, teks: teksBaru } : item
+        String(item.id) === String(id) ? normalisasiItem({ ...item, ...patch }) : item
       )
     );
   }
 
   function hapusItem(id) {
-    setItems((prevItems) => prevItems.filter((item) => item.id !== id));
+    setItems((prevItems) =>
+      prevItems.filter((item) => String(item.id) !== String(id))
+    );
   }
 
-  // Data turunan dihitung saat render, bukan disimpan di state terpisah
-  const jumlahSelesai = items.filter((item) => item.selesai).length;
-  const ringkasan = {
-    semua: items.length,
-    aktif: items.length - jumlahSelesai,
-    selesai: jumlahSelesai,
-  };
-
-  const itemTersaring = items.filter((item) => {
-    if (filter === 'active') return !item.selesai;
-    if (filter === 'completed') return item.selesai;
-    return true;
-  });
+  const jumlahAktif = items.filter((item) => !item.selesai).length;
 
   return (
     <div className="app-shell">
       <header className="app-header">
-        <p className="eyebrow">WAD03 · Tugas 3</p>
-        <h1>Daftar Kegiatan Interaktif</h1>
+        <div className="header-top">
+          <div>
+            <p className="eyebrow">WAD03 · Tugas 4</p>
+            <h1>Daftar Kegiatan Interaktif</h1>
+          </div>
+        </div>
         <p className="header-subtitle">
-          Kelola daftar tugas harian dengan komponen React, manajemen state immutable, dan penyimpanan localStorage.
+          Aplikasi multi-halaman React dengan routing, validasi form aksesibel, dan integrasi API publik.
         </p>
+
+        <nav className="app-nav" aria-label="Navigasi utama">
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+          >
+            <span>Daftar Kegiatan</span>
+            <span className="nav-badge">{jumlahAktif} aktif</span>
+          </NavLink>
+        </nav>
       </header>
 
       <main className="app-main">
-        <section className="card" aria-labelledby="heading-tambah">
-          <h2 id="heading-tambah" className="section-title">
-            Tambah Kegiatan
-          </h2>
-          <TodoForm onTambah={tambahItem} />
-        </section>
-
-        <section className="card" aria-labelledby="heading-daftar">
-          <div className="section-header">
-            <h2 id="heading-daftar" className="section-title">
-              Daftar Kegiatan
-            </h2>
-          </div>
-
-          <FilterBar
-            filter={filter}
-            onChange={setFilter}
-            ringkasan={ringkasan}
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <HomePage
+                items={items}
+                onTambah={tambahItem}
+                onToggle={toggleItem}
+                onUbah={ubahItem}
+                onHapus={hapusItem}
+              />
+            }
           />
-
-          <TodoList
-            items={itemTersaring}
-            filter={filter}
-            onToggle={toggleItem}
-            onUbah={ubahItem}
-            onHapus={hapusItem}
+          <Route
+            path="/todos/:id"
+            element={
+              <TodoDetailPage
+                items={items}
+                onToggle={toggleItem}
+                onUbah={ubahItem}
+                onHapus={hapusItem}
+              />
+            }
           />
-        </section>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </main>
 
       <footer className="app-footer">
-        <p>Dibangun dengan React &amp; Vite · Vincentius Evan Adibrata (26120300007)</p>
+        <p>Dibangun dengan React, React Router &amp; Vite · Vincentius Evan Adibrata (26120300007)</p>
       </footer>
     </div>
   );
