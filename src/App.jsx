@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Route, Routes } from 'react-router-dom';
+import ApiInspirationPage from './pages/ApiInspirationPage';
 import HomePage from './pages/HomePage';
 import NotFoundPage from './pages/NotFoundPage';
 import TodoDetailPage from './pages/TodoDetailPage';
@@ -124,6 +125,12 @@ function App() {
             <span>Daftar Kegiatan</span>
             <span className="nav-badge">{jumlahAktif} aktif</span>
           </NavLink>
+          <NavLink
+            to="/inspirasi"
+            className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+          >
+            <span>Inspirasi API</span>
+          </NavLink>
         </nav>
       </header>
 
@@ -149,6 +156,15 @@ function App() {
                 onToggle={toggleItem}
                 onUbah={ubahItem}
                 onHapus={hapusItem}
+              />
+            }
+          />
+          <Route
+            path="/inspirasi"
+            element={
+              <ApiInspirationPage
+                itemsLokal={items}
+                onImpor={tambahItem}
               />
             }
           />
