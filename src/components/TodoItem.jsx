@@ -1,5 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { validasiJudulKegiatan } from '../utils/validasiKegiatan';
+
+const LABEL_PRIORITAS = {
+  tinggi: 'Prioritas Tinggi',
+  sedang: 'Prioritas Sedang',
+  rendah: 'Prioritas Rendah',
+};
 
 function TodoItem({ item, onToggle, onUbah, onHapus }) {
   const [sedangUbah, setSedangUbah] = useState(false);
@@ -24,14 +31,14 @@ function TodoItem({ item, onToggle, onUbah, onHapus }) {
 
   function handleSimpan(e) {
     e.preventDefault();
-    const teksBersih = teksUbah.trim();
+    const errorJudul = validasiJudulKegiatan(teksUbah);
 
-    if (!teksBersih) {
-      setPesanError('Judul kegiatan wajib diisi.');
+    if (errorJudul) {
+      setPesanError(errorJudul);
       return;
     }
 
-    onUbah(item.id, { teks: teksBersih });
+    onUbah(item.id, { teks: teksUbah.trim() });
     setPesanError('');
     setSedangUbah(false);
   }
@@ -47,7 +54,7 @@ function TodoItem({ item, onToggle, onUbah, onHapus }) {
       <li className="todo-item is-editing">
         <form className="edit-form" onSubmit={handleSimpan} noValidate>
           <label className="sr-only" htmlFor={editInputId}>
-            Ubah teks kegiatan
+            Ubah judul kegiatan
           </label>
           <div className="edit-row">
             <input
@@ -60,7 +67,7 @@ function TodoItem({ item, onToggle, onUbah, onHapus }) {
                 if (pesanError) setPesanError('');
               }}
               onKeyDown={handleKeyDown}
-              aria-invalid={pesanError ? 'true' : 'false'}
+              aria-invalid={Boolean(pesanError)}
               aria-describedby={pesanError ? editErrorId : undefined}
               autoFocus
             />
@@ -87,6 +94,8 @@ function TodoItem({ item, onToggle, onUbah, onHapus }) {
     );
   }
 
+  const prioritas = item.prioritas || 'sedang';
+
   return (
     <li className={`todo-item ${item.selesai ? 'is-completed' : ''}`}>
       <div className="todo-main">
@@ -104,6 +113,15 @@ function TodoItem({ item, onToggle, onUbah, onHapus }) {
               {item.selesai ? 'Selesai' : 'Aktif'}
             </span>
           </label>
+
+          <div className="todo-meta-row">
+            <span className={`priority-badge priority-${prioritas}`}>
+              {LABEL_PRIORITAS[prioritas] || 'Prioritas Sedang'}
+            </span>
+            {item.tenggat && <span>Tenggat: {item.tenggat}</span>}
+            {item.emailKolaborator && <span>Kolaborator: {item.emailKolaborator}</span>}
+            {item.sumber === 'api' && <span>Sumber: API Publik</span>}
+          </div>
         </div>
       </div>
 
